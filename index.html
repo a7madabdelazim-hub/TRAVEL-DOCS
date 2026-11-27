@@ -463,8 +463,7 @@ function render(){
   }));
   $("#shareImg").onclick = () => openImage(r);
   $("#copyTxt").onclick = async () => {
-    const txt = `الأوراق المطلوبة — زيارة عائلية: ${r.n}\n\n` + groups.map(g=>`■ ${g.h}\n`+g.a.map(t=>`- ${t}`).join("\n")).join("\n\n") +
-      `\n\nالمهنة في طلب تأشيرة الدخول: ${r.job}\nالمؤهل: كما في الجواز أو «لا يوجد»\nProfession at Tasheer: as passport / NONE\n\nدليل المسافر · إعداد ${OWNER.name}`;
+    const txt = `الأوراق المطلوبة — زيارة عائلية: ${r.n}\n\n` + shareGroups(r).map(g=>`■ ${g.h}\n`+g.a.map(t=>`- ${t}`).join("\n")).join("\n\n") + `\n\nدليل المسافر · إعداد ${OWNER.name}`;
     try{ await navigator.clipboard.writeText(txt); toast("تم النسخ"); }catch(e){ toast("تعذّر النسخ"); }
   };
 }
@@ -473,54 +472,52 @@ function render(){
 function wrap(ctx,text,maxW){const w=text.split(" "),L=[];let c="";for(const x of w){const t=c?c+" "+x:x;if(ctx.measureText(t).width>maxW&&c){L.push(c);c=x}else c=t}if(c)L.push(c);return L}
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function grad(ctx,a,b,w,h){const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+function shareGroups(r){
+  const g=groupsFor(r);
+  const extraDocs=[...(r.extra||[]),...GENERAL].filter(t=>/شهادة|موافقة|وثيقة|جواز|إقامة/.test(t)&&!/بصمة|لا يُقبلون/.test(t));
+  const out=g.slice(0,3);
+  if(extraDocs.length) out.push({h:"أوراق إضافية حسب الحالة",a:extraDocs});
+  return out;
+}
 async function makeImage(r){
   const F='"Tajawal",system-ui,sans-serif';
-  try{ await Promise.all([document.fonts.load(`800 60px ${F}`),document.fonts.load(`700 36px ${F}`),document.fonts.load(`400 32px ${F}`)]); }catch(e){}
-  const W=1080,P=64,LH=48,HEAD=360;
-  const groups = groupsFor(r);
+  try{ await Promise.all([document.fonts.load(`800 72px ${F}`),document.fonts.load(`800 44px ${F}`),document.fonts.load(`500 40px ${F}`)]); }catch(e){}
+  const W=1080,P=56,LH=58,HEAD=330,FS=40;
+  const groups=shareGroups(r);
   const c=document.createElement("canvas"), x=c.getContext("2d");
-  x.font=`500 32px ${F}`;
-  const inner=W-P*2-130;
+  x.font=`500 ${FS}px ${F}`;
+  const inner=W-P*2-120;
   const blocks=groups.map(g=>({h:g.h,items:g.a.map(t=>wrap(x,t,inner))}));
-  let h=HEAD+30; blocks.forEach(b=>{h+=80;b.items.forEach(l=>h+=l.length*LH+34);h+=24});
-  h+=300+110;
+  let h=HEAD+40; blocks.forEach(b=>{h+=86;b.items.forEach(l=>h+=l.length*LH+44);h+=30});
+  h+=110;
   c.width=W;c.height=h;
   x.direction="rtl";x.textAlign="right";
   x.fillStyle="#f4f3fb";x.fillRect(0,0,W,h);
-  // stacked wallet header
-  [["#ff7a59","#ff4f7b"],["#4f6bff","#7a4dff"],["#1fb59c","#1c8fd1"]].forEach((g,i)=>{x.fillStyle=grad(x,g[0],g[1],W,240);rr(x,P,36+i*28,W-P*2,250,36);x.fill()});
-  const count=groups.slice(0,3).reduce((n,g)=>n+g.a.length,0);
-  x.fillStyle="#fff";x.font=`700 30px ${F}`;x.fillText("الأوراق المطلوبة · زيارة عائلية",W-P-40,150);
-  x.font=`800 60px ${F}`;x.fillText(r.n,W-P-40,232);
-  x.font=`500 28px ${F}`;x.globalAlpha=.9;x.fillText(DEG[r.deg].t.split(" — ")[0],W-P-40,282);x.globalAlpha=1;
-  x.textAlign="left";x.font=`800 34px ${F}`;x.fillText(`${count} ورقة`,P+40,150);x.textAlign="right";
-  // body
-  const colors=["#4f6bff","#ff4f7b","#1c8fd1","#9a6200"];
-  let y=HEAD+80;
+  [["#ff7a59","#ff4f7b"],["#4f6bff","#7a4dff"],["#1fb59c","#1c8fd1"]].forEach((g,i)=>{x.fillStyle=grad(x,g[0],g[1],W,240);rr(x,P,32+i*26,W-P*2,240,36);x.fill()});
+  const count=groups.reduce((n,g)=>n+g.a.length,0);
+  x.fillStyle="#fff";x.font=`700 34px ${F}`;x.fillText("الأوراق المطلوبة",W-P-40,150);
+  x.font=`800 72px ${F}`;x.fillText(r.n,W-P-40,248);
+  x.textAlign="left";x.font=`800 40px ${F}`;x.fillText(`${count} ورقة`,P+40,150);x.textAlign="right";
+  const colors=["#4f6bff","#ff4f7b","#1c8fd1","#c26a00"];
+  let y=HEAD+86;
   blocks.forEach((b,bi)=>{
-    x.fillStyle=colors[bi];x.font=`800 36px ${F}`;x.fillText(b.h,W-P,y);
+    x.fillStyle=colors[bi];x.font=`800 44px ${F}`;x.fillText(b.h,W-P,y);
     y+=34;
-    x.font=`500 32px ${F}`;
+    x.font=`500 ${FS}px ${F}`;
     b.items.forEach(lines=>{
-      const rowH=lines.length*LH+14;
-      x.fillStyle="#ffffff";rr(x,P,y,W-P*2,rowH+8,24);x.fill();
-      const cy=y+34;
-      if(bi<3){x.strokeStyle="#c9c8e6";x.lineWidth=4;x.beginPath();x.arc(W-P-44,cy-10,17,0,Math.PI*2);x.stroke()}
-      else{x.fillStyle="#f5a623";x.beginPath();x.arc(W-P-44,cy-10,8,0,Math.PI*2);x.fill()}
+      const rowH=lines.length*LH+18;
+      x.fillStyle="#ffffff";rr(x,P,y,W-P*2,rowH+10,26);x.fill();
+      const cy=y+46;
+      x.strokeStyle="#b9b7e0";x.lineWidth=4.5;x.beginPath();x.arc(W-P-44,cy-13,19,0,Math.PI*2);x.stroke();
       x.fillStyle="#1d1b3a";
       lines.forEach((ln,j)=>x.fillText(ln,W-P-84,cy+j*LH));
-      y+=rowH+20;
+      y+=rowH+30;
     });
-    y+=46;
+    y+=52;
   });
-  // fields card
-  x.fillStyle=grad(x,"#eef0ff","#f6efff",W,0);rr(x,P,y-20,W-P*2,250,28);x.fill();
-  const rows=[["المهنة في طلب تأشيرة الدخول:",r.job],["الحالة المهنية في طلب الزيارة:","«لا يعمل» إن لم يكن يعمل"],["المؤهل:","كما في الجواز أو «لا يوجد»"],["في حجز تأشير:",`Profession: NONE · ${r.en}`]];
-  rows.forEach((rw,i)=>{const yy=y+34+i*54;x.fillStyle="#7a78a0";x.font=`700 28px ${F}`;x.fillText(rw[0],W-P-30,yy);const lw=x.measureText(rw[0]).width;x.fillStyle="#1d1b3a";x.font=`800 30px ${F}`;x.fillText(rw[1],W-P-46-lw,yy)});
-  // footer
   x.fillStyle=grad(x,"#4f6bff","#7a4dff",W,0);x.fillRect(0,h-96,W,96);
-  x.fillStyle="#fff";x.font=`700 28px ${F}`;x.fillText(`دليل المسافر · إعداد ${OWNER.name}`,W-P,h-38);
-  x.textAlign="left";x.font=`500 26px ${F}`;x.fillText("مراجعة نوفمبر 2026",P,h-38);
+  x.fillStyle="#fff";x.font=`700 30px ${F}`;x.fillText(`دليل المسافر · إعداد ${OWNER.name}`,W-P,h-36);
+  x.textAlign="left";x.font=`500 28px ${F}`;x.fillText("نوفمبر 2026",P,h-36);
   return new Promise(res=>c.toBlob(res,"image/png"));
 }
 let lastFile=null;
